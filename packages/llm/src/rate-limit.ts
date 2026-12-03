@@ -133,6 +133,7 @@ export function rateLimitProvider(
             status === 429 || (status !== undefined && status >= 500 && status < 600);
           if (!retryableStatus || attempt >= maxAttempts) {
             error.providerRetries = attempt - 1;
+            error.providerAttempts = providerAttempts;
             throw error;
           }
           const backoffMs = initialBackoffMs * 2 ** (attempt - 1);

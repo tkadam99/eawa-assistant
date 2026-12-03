@@ -56,12 +56,21 @@ export interface CompleteResponse {
   providerRetries: number;
   /** Timings for the live attempts, including any retries. Empty on cache hits. */
   providerAttempts: ProviderAttemptTiming[];
+  /** Provider time from the original live completion, excluding waits. */
+  originalProviderLatencyMs: number | null;
 }
 
 export interface LlmProvider {
   complete(
     req: CompleteRequest,
   ): Promise<
-    Omit<CompleteResponse, "cached" | "totalMs" | "providerRetries" | "providerAttempts">
+    Omit<
+      CompleteResponse,
+      | "cached"
+      | "totalMs"
+      | "providerRetries"
+      | "providerAttempts"
+      | "originalProviderLatencyMs"
+    >
   >;
 }

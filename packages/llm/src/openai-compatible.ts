@@ -39,11 +39,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function invalidResponse(reason: string) {
+function invalidResponse(reason: string, options?: ErrorOptions) {
   return new LlmError(
     `The LLM provider returned an invalid completion response (${reason}).`,
     {
       retryable: false,
+      ...options,
     },
   );
 }
@@ -216,16 +217,16 @@ async function httpError(
 }
 
 export function readBaseUrl(value: string | undefined) {
-  const invalidBaseUrl = () =>
+  const invalidBaseUrl = (options?: ErrorOptions) =>
     new LlmError(
       "LLM_BASE_URL must be an HTTPS base URL or use HTTP with localhost or 127.0.0.1. Omit credentials, query parameters, and fragments.",
-      { retryable: false },
+      { retryable: false, ...options },
     );
   let url: URL;
   try {
     url = new URL(value?.trim() || "https://api.openai.com/v1");
-  } catch {
-    throw invalidBaseUrl();
+  } catch (error) {
+    throw invalidBaseUrl({ cause: error });
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (
@@ -241,12 +242,12 @@ export function readBaseUrl(value: string | undefined) {
   return { baseUrl, endpoint: `${baseUrl}/chat/completions`, local };
 }
 
-function transportError(signal: AbortSignal) {
+function transportError(signal: AbortSignal, options: ErrorOptions) {
   return new LlmError(
     signal.aborted
       ? "The LLM provider request timed out."
       : "Could not reach the LLM provider.",
-    { retryable: true },
+    { retryable: true, ...options },
   );
 }
 
@@ -290,10 +291,10 @@ export function createOpenAICompatibleProvider(
             [maxTokensParam]: req.maxTokens,
           }),
         });
-      } catch {
+      } catch (error) {
         throw new LlmError(
           "Could not encode the LLM provider request as JSON.",
-          { retryable: false },
+          { retryable: false, cause: error },
         );
       }
 
@@ -319,8 +320,8 @@ export function createOpenAICompatibleProvider(
           },
           body,
         });
-      } catch {
-        throw transportError(signal);
+      } catch (error) {
+        throw transportError(signal, { cause: error });
       }
       if (!response.ok) {
         throw await httpError(response, allowDebug, apiKey, req.model, baseUrl);
@@ -331,8 +332,8 @@ export function createOpenAICompatibleProvider(
         data = await response.json();
       } catch (error) {
         throw signal.aborted || !(error instanceof SyntaxError)
-          ? transportError(signal)
-          : invalidResponse("body is not valid JSON");
+          ? transportError(signal, { cause: error })
+          : invalidResponse("body is not valid JSON", { cause: error });
       }
       const result = decodeCompletion(data);
       return { ...result, latencyMs: performance.now() - startedAt };

@@ -1,0 +1,11 @@
+{
+  "rulesThreshold": "off",
+  "llmThreshold": 0.8,
+  "date": "2026-12-03",
+  "devSize": 42,
+  "note": "rules off was the best dev setting; llmThreshold 0.8 was chosen over the sweep's tied 0 because it gives identical dev results, sits below the lowest observed LLM confidence (0.90), and keeps the confidence-review path active",
+  "comparisonPoints": [
+    { "rulesThreshold": 0.7, "llmThreshold": 0.8 },
+    { "rulesThreshold": 0.8, "llmThreshold": 0.8 }
+  ]
+}

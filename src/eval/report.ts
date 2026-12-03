@@ -4,7 +4,7 @@ import type { Evaluation, Method } from "./index.js";
 
 export type LlmRunInfo = { model: string; baseUrl: string };
 
-function table(headers: readonly string[], rows: (string | number)[][]) {
+export function table(headers: readonly string[], rows: (string | number)[][]) {
   return [headers, headers.map(() => "---"), ...rows]
     .map((row) => `| ${row.join(" | ")} |`)
     .join("\n");

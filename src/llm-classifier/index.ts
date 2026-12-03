@@ -14,12 +14,34 @@ export type CallTelemetry = {
   cached: boolean;
   providerRetries: number;
   providerAttempts: ProviderAttemptTiming[];
+  originalProviderLatencyMs?: number | null;
   confidence?: number;
 };
 export type LlmPrediction = ValidationResult & {
   attempts: number;
   calls: CallTelemetry[];
 };
+
+export class LlmClassifierError extends Error {
+  readonly failedProviderAttempts: ProviderAttemptTiming[];
+
+  constructor(
+    readonly calls: CallTelemetry[],
+    options: { cause: LlmError },
+  ) {
+    const { cause: error } = options;
+    const providerRetries = calls.reduce(
+      (total, call) => total + call.providerRetries,
+      error.providerRetries,
+    );
+    super(
+      `${error.message} Provider retries for this request: ${providerRetries}. Invalid-output retries for this request: ${calls.length}.`,
+      options,
+    );
+    this.name = "LlmClassifierError";
+    this.failedProviderAttempts = error.providerAttempts;
+  }
+}
 
 export function createLlmClassifier(
   client: LlmClient,
@@ -56,6 +78,7 @@ export function createLlmClassifier(
         cached: completion.cached,
         providerRetries: completion.providerRetries,
         providerAttempts: completion.providerAttempts,
+        originalProviderLatencyMs: completion.originalProviderLatencyMs,
         confidence: validation.valid
           ? validation.output.confidence
           : readReportedConfidence(completion.text),
@@ -75,14 +98,7 @@ export function createLlmClassifier(
       return { ...result, calls, attempts: calls.length };
     } catch (error) {
       if (!(error instanceof LlmError)) throw error;
-      const providerRetries = calls.reduce(
-        (total, call) => total + call.providerRetries,
-        error.providerRetries,
-      );
-      throw new Error(
-        `${error.message} Provider retries for this request: ${providerRetries}. Invalid-output retries for this request: ${calls.length}.`,
-        { cause: error },
-      );
+      throw new LlmClassifierError(calls, { cause: error });
     }
   };
 }

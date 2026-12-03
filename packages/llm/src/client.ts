@@ -93,15 +93,20 @@ export function createClient(config: ClientConfig = {}): LlmClient {
               retryable: false,
             });
           const response = await provider.complete(request);
+          const originalProviderLatencyMs = response.providerAttempts.reduce(
+            (total, attempt) => total + attempt.providerLatencyMs,
+            0,
+          );
           if (key !== undefined) {
             try {
-              await cache.write(key, model, response);
+              await cache.write(key, model, { ...response, originalProviderLatencyMs });
             } catch {
               // A provider completion can still be returned if the cache write fails.
             }
           }
           result = {
             ...response,
+            originalProviderLatencyMs,
             totalMs: performance.now() - startedAt,
             cached: false,
           };

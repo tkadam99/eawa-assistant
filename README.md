@@ -63,18 +63,52 @@ The LLM call table shows self-reported confidence when the response contains a n
 
 The SHA-256 lock covers the test rows' IDs, texts, labels, splits, tags, and order. The verification flag is excluded so review can proceed without changing the lock. Any correction to locked test content changes the digest and blocks final evaluation. Seed-rule changes belong in the [rules changelog](docs/rules-changelog.md).
 
+## Day 9 Node evaluation
+
+Run the dev sweep after configuring `.env`.
+
+```powershell
+npm run eval -- --method hybrid --split dev --sweep
+```
+
+The sweep collects one rules observation and one LLM classification per dev request, using the disk cache and filling misses. All 35 hybrid settings and the seven extra LLM-first settings replay those same observations. The sweep writes `config/thresholds.suggested.json` using accuracy with review as a miss, then fewest LLM requests, then lowest review rate. Set `config/thresholds.json` by hand or add `--accept` to the dev sweep to replace the approved file with that run's suggestion. The LLM-first variant falls back to any matched rule only after invalid LLM output or provider failure.
+
+After reviewing and verifying all 72 labels, check the final call estimate before authorizing the run.
+
+```powershell
+npm run eval -- --method hybrid --split test --final
+npm run eval -- --method hybrid --split test --final --yes
+```
+
+Final evaluation uses the approved `config/thresholds.json`, checks the test lock, and records the SHA-256 of the approved file. The report leads with the chosen hybrid point. Rules only, LLM only, LLM-first (extra), and the two pre-declared cost/latency comparison points replay the same test observations. An uncached run starts with 30 LLM calls. Retries can add calls. The decision and review-queue JSONL files describe the chosen hybrid route for each request. They contain IDs, labels, confidence, timing, and usage. Review is a routing outcome and triggers no workflow.
+
+LLM request counts measure how many items each route sends to the classifier. Live HTTP counts also include provider retries. Decision latency uses rules time on the rules path and provider time on LLM paths. LLM-first rules fallback includes time spent on both. New cache entries retain original provider time for replay. Older entries without this field are excluded from decision latency percentiles, and the reports show the sample count. Live provider percentiles exclude all cache hits.
+
 ## Results
 
-| Method     | Test accuracy (n=30) | LLM calls | Fallback to review | p50 latency |
-| ---------- | -------------------- | --------- | ------------------ | ----------- |
-| Rules-only |                      |           |                    |             |
-| LLM-only   |                      |           |                    |             |
-| Hybrid     |                      |           |                    |             |
+| Method                              | Test accuracy (n=30) | LLM calls | Review rate | p50 latency |
+| ----------------------------------- | -------------------- | --------- | ----------- | ----------- |
+| Hybrid (chosen, rules off, LLM 0.8) |                      |           |             |             |
+| Rules only                          |                      |           |             |             |
+| LLM only                            |                      |           |             |             |
+| LLM-first (extra)                   |                      |           |             |             |
+
+### Pre-declared comparison points, not tuned on test
+
+| Rules threshold | LLM threshold | Test accuracy (n=30) | LLM calls | Review rate | p50 latency |
+| --------------- | ------------- | -------------------- | --------- | ----------- | ----------- |
+| 0.7             | 0.8           |                      |           |             |             |
+| 0.8             | 0.8           |                      |           |             |             |
+
+The best dev hybrid had rules off and was effectively LLM-only. The rules-first settings traded accuracy for lower latency and fewer LLM calls on dev. The comparison rows show how that trade-off carries over to test.
 
 ## Limitations
 
-- The dataset is synthetic and small, with 42 dev items and 30 test items, for 72 items total.
+- The dataset was written by an LLM and is synthetic and small, with 42 dev items and 30 test items, for 72 items total.
 - The LLM comparison uses a single model.
+- The LLM reached the ceiling on dev (42/42). The benchmark cannot distinguish that result from perfect performance on this sample.
+- Self-reported LLM confidence is saturated at 0.95–1.00 on dev. At a threshold at or below that observed floor, only invalid output or provider failures trigger review.
+- Thresholds are chosen on dev only. Each setting uses one run on shared observations.
 - The seed rules were written with AI from the label definitions and general IT-support vocabulary, without production data.
 - The accuracy table will use Node evaluation results. A ServiceNow instance run serves as a smoke test.
 - Substring matching has known gaps with negation, partial words, and competing intents.

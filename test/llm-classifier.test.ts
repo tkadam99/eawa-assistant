@@ -15,6 +15,7 @@ function completion(text: string, cached = false): CompleteResponse {
     latencyMs: 4,
     totalMs: 6,
     providerRetries: 0,
+    originalProviderLatencyMs: cached ? null : 4,
     providerAttempts: cached
       ? []
       : [{ providerLatencyMs: 4, rateLimiterWaitMs: 0 }],

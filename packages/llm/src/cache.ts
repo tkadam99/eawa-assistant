@@ -86,8 +86,8 @@ function isProviderResponse(value: unknown): value is ProviderResponse {
   );
 }
 
-function cacheError(message: string) {
-  return new LlmError(message, { retryable: false });
+function cacheError(message: string, options?: ErrorOptions) {
+  return new LlmError(message, { retryable: false, ...options });
 }
 
 export function resolveCacheDirectory(
@@ -124,26 +124,40 @@ export function createDiskCache(env: NodeJS.ProcessEnv) {
 
   return {
     mode,
-    async read(key: string): Promise<ProviderResponse | undefined> {
+    async read(key: string): Promise<
+      (ProviderResponse & { originalProviderLatencyMs: number | null }) | undefined
+    > {
       try {
         const value: unknown = JSON.parse(
           await readFile(join(cacheDir, `${key}.json`), "utf8"),
         );
         if (isProviderResponse(value)) {
           const { text, toolCalls, finishReason, usage, latencyMs } = value;
-          return { text, toolCalls, finishReason, usage, latencyMs };
+          const stored =
+            "originalProviderLatencyMs" in value
+              ? value.originalProviderLatencyMs
+              : undefined;
+          const originalProviderLatencyMs =
+            typeof stored === "number" && Number.isFinite(stored) && stored >= 0
+              ? stored
+              : null;
+          return { text, toolCalls, finishReason, usage, latencyMs, originalProviderLatencyMs };
         }
       } catch (error) {
         if (
           !(error instanceof SyntaxError) &&
           (!isRecord(error) || error.code !== "ENOENT")
         ) {
-          throw cacheError("Could not read the LLM cache entry.");
+          throw cacheError("Could not read the LLM cache entry.", { cause: error });
         }
       }
     },
-    async write(key: string, model: string, response: ProviderResponse) {
-      const { text, toolCalls, finishReason, usage, latencyMs } = response;
+    async write(
+      key: string,
+      model: string,
+      response: ProviderResponse & { originalProviderLatencyMs: number },
+    ) {
+      const { text, toolCalls, finishReason, usage, latencyMs, originalProviderLatencyMs } = response;
       const json = JSON.stringify({
         schemaVersion,
         createdAt: new Date().toISOString(),
@@ -153,6 +167,7 @@ export function createDiskCache(env: NodeJS.ProcessEnv) {
         finishReason,
         usage,
         latencyMs,
+        originalProviderLatencyMs,
       });
       // Keep the complete response intact, including opaque provider metadata.
       // A response that echoes the credential cannot be cached.
@@ -168,9 +183,9 @@ export function createDiskCache(env: NodeJS.ProcessEnv) {
         await mkdir(cacheDir, { recursive: true, mode: 0o700 });
         await writeFile(temporary, json, { flag: "wx", mode: 0o600 });
         await rename(temporary, join(cacheDir, `${key}.json`));
-      } catch {
+      } catch (error) {
         await rm(temporary, { force: true }).catch(() => undefined);
-        throw cacheError("Could not write the LLM cache entry.");
+        throw cacheError("Could not write the LLM cache entry.", { cause: error });
       }
     },
     async logUsage(
@@ -196,8 +211,8 @@ export function createDiskCache(env: NodeJS.ProcessEnv) {
           `${JSON.stringify(entry)}\n`,
           { mode: 0o600 },
         );
-      } catch {
-        throw cacheError("Could not append to the LLM usage log.");
+      } catch (error) {
+        throw cacheError("Could not append to the LLM usage log.", { cause: error });
       }
     },
   };

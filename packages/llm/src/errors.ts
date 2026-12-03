@@ -1,3 +1,5 @@
+import type { ProviderAttemptTiming } from "./types.js";
+
 /** Error messages must never contain API keys, headers, or full request bodies. */
 export class LlmError extends Error {
   /** HTTP status when known. */
@@ -5,6 +7,7 @@ export class LlmError extends Error {
   readonly retryable: boolean;
   readonly retryAfterMs?: number;
   providerRetries = 0;
+  providerAttempts: ProviderAttemptTiming[] = [];
 
   constructor(
     message: string,
