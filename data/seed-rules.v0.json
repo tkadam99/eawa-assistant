@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Existing ticket update",
+    "keywords": "ticket status, status of, update on, progress on, still open, ticket number",
+    "intent": "ticket_status",
+    "order": 10,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Access provisioning",
+    "keywords": "need access, request access, grant access, give me access, add me to, provision, permissions",
+    "intent": "access_request",
+    "order": 20,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "IT service failure",
+    "keywords": "not connecting, stopped working, keeps crashing, error message, connection failed, outage, broken",
+    "intent": "incident",
+    "order": 30,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "IT guidance",
+    "keywords": "how do i, how can i, what is the policy, instructions for, where can i find",
+    "intent": "knowledge",
+    "order": 40,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Non-IT services",
+    "keywords": "payroll, salary, vacation balance, employee benefits, expense reimbursement, purchase order",
+    "intent": "unsupported",
+    "order": 50,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Unspecified IT issue",
+    "keywords": "it's not working, i cannot login, i need help, something is wrong, can't get in",
+    "intent": "clarification_needed",
+    "order": 60,
+    "active": true,
+    "minimum_confidence": 0.7
+  }
+]

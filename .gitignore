@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+cache/
+.env
+.env.*
+!.env.example
+data/requests.jsonl.lock
+data/requests.jsonl.*.tmp

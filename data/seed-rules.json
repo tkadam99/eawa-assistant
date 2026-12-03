@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Existing ticket follow-up",
+    "keywords": "ticket status, status update, check progress, case status, assigned technician, open tickets, pending approval, resolution update, service ticket update, escalation status",
+    "intent": "ticket_status",
+    "order": 10,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Access provisioning and changes",
+    "keywords": "grant access, revoke access, request permission, role assignment, group membership, new user account, account provisioning, license assignment, access approval, elevated privileges",
+    "intent": "access_request",
+    "order": 20,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Service failure symptoms",
+    "keywords": "service interruption, connection timeout, application crash, system unavailable, blue screen, failed to start, authentication failure, cannot connect, error code, unresponsive",
+    "intent": "incident",
+    "order": 30,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "IT instructions and policies",
+    "keywords": "how do i, configuration guide, setup instructions, reset procedure, supported browsers, acceptable use, password policy, self service portal, installation steps, troubleshooting guide",
+    "intent": "knowledge",
+    "order": 40,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Non-IT administrative requests",
+    "keywords": "employee benefits, direct deposit, expense reimbursement, holiday entitlement, annual leave, employment verification, office seating, travel booking, vendor payment, purchase approval",
+    "intent": "unsupported",
+    "order": 50,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Unspecified problem or goal",
+    "keywords": "something is wrong, more details, need assistance, please advise, can't get in, unable to log in, not sure what happened, having an issue, it's broken, it won't work",
+    "intent": "clarification_needed",
+    "order": 70,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Non-IT service areas",
+    "keywords": "payroll, benefits, pension, timesheet, recruitment, facilities, invoice, catering, commuting, compensation",
+    "intent": "unsupported",
+    "order": 90,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Ticket identifiers and references",
+    "keywords": "inc, req, ritm, sctask, ticket, case number, incident id, request id, reference number, ticket id",
+    "intent": "ticket_status",
+    "order": 100,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Accounts and entitlements",
+    "keywords": "access, permissions, entitlement, provisioning, license, whitelist, shared mailbox, security group, read only, administrator rights",
+    "intent": "access_request",
+    "order": 110,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Common endpoints and services",
+    "keywords": "vpn, wifi, wi-fi, printer, scanner, laptop, monitor, network, headset, webcam",
+    "intent": "incident",
+    "order": 120,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Help and documentation terms",
+    "keywords": "password, documentation, manual, tutorial, faq, handbook, knowledge base, user guide, best practice, how to",
+    "intent": "knowledge",
+    "order": 130,
+    "active": true,
+    "minimum_confidence": 0.7
+  },
+  {
+    "name": "Generic requests for help",
+    "keywords": "help, issue, problem, urgent, assistance, support needed, doesn't work, please assist, odd behavior, need guidance",
+    "intent": "clarification_needed",
+    "order": 140,
+    "active": true,
+    "minimum_confidence": 0.7
+  }
+]
