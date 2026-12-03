@@ -1,6 +1,6 @@
 # EAWA Assistant
 
-EAWA Assistant compares rules-only and LLM-only intent classification for a ServiceNow IT-support assistant.
+EAWA Assistant compares rules-only, LLM-only, and hybrid intent classification for a ServiceNow IT-support assistant.
 
 EAWA takes a natural-language request from an employee and assigns an intent for analysis. Request text is untrusted throughout. The classifier returns a label when classification succeeds and triggers no actions.
 
@@ -86,31 +86,55 @@ LLM request counts measure how many items each route sends to the classifier. Li
 
 ## Results
 
-| Method                              | Test accuracy (n=30) | LLM calls | Review rate | p50 latency |
-| ----------------------------------- | -------------------- | --------- | ----------- | ----------- |
-| Hybrid (chosen, rules off, LLM 0.8) |                      |           |             |             |
-| Rules only                          |                      |           |             |             |
-| LLM only                            |                      |           |             |             |
-| LLM-first (extra)                   |                      |           |             |             |
+### Test results (n=30, `gemini-3.5-flash-lite`)
+
+| Method | Accuracy | LLM requests | Review rate | Decision p50 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Hybrid (chosen, rules off, LLM 0.8) | 100.00% (30/30) | 30 (100%) | 0.00% | 2769.36 |
+| Rules only | 43.33% (13/30) | 0 | 0.00% | 0.05 |
+| LLM only | 100.00% (30/30) | 30 | 0.00% | 2769.36 |
+| LLM-first (extra) | 100.00% (30/30) | 30 | 0.00% | 2769.36 |
+
+Live provider latency for the LLM rows was 2513.00 ms at p50 and 8519.65 ms at p95. The 30 LLM requests took 33 live HTTP attempts (3 retries) and used 11749 input tokens and 1055 output tokens.
 
 ### Pre-declared comparison points, not tuned on test
 
-| Rules threshold | LLM threshold | Test accuracy (n=30) | LLM calls | Review rate | p50 latency |
-| --------------- | ------------- | -------------------- | --------- | ----------- | ----------- |
-| 0.7             | 0.8           |                      |           |             |             |
-| 0.8             | 0.8           |                      |           |             |             |
+| Rules threshold | LLM threshold | Test accuracy (n=30) | LLM requests | Review rate | Decision p50 (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.7 | 0.8 | 70.00% | 10 (33.33%) | 0.00% | 0.06 |
+| 0.8 | 0.8 | 96.67% | 29 (96.67%) | 0.00% | 2611.06 |
 
-The best dev hybrid had rules off and was effectively LLM-only. The rules-first settings traded accuracy for lower latency and fewer LLM calls on dev. The comparison rows show how that trade-off carries over to test.
+### Dev results (n=42)
+
+The v0 baseline was reported on the original 30 dev requests. The median column names the timing measure used in each report.
+
+| Method or sweep setting | Dev requests | Accuracy | LLM workload reported | Review rate | Reported median (ms) |
+| --- | ---: | ---: | --- | ---: | --- |
+| Rules v0 (original baseline) | 30 | 16.7% | — | — | — |
+| Rules v1 | 42 | 35.71% | 0 live calls | — | 0.02 request |
+| LLM only (`gemini-3.5-flash-lite`) | 42 | 100.00% | 44 live calls | — | 7547.48 live provider |
+| Hybrid sweep winner (rules off, LLM 0) | 42 | 100.00% | 42 routed requests | 0.00% | 7652.25 decision |
+| Hybrid chosen (rules off, LLM 0.8) | 42 | 100.00% | 42 routed requests | 0.00% | 7652.25 decision |
+| Rules-first (rules 0.7, LLM 0.8) | 42 | 76.19% | 23 routed requests | 0.00% | 1684.21 decision |
+| Rules-first (rules 0.8, LLM 0.8) | 42 | 97.62% | 41 routed requests | 0.00% | 7652.25 decision |
+
+[Rules v1 dev report](results/rules-dev-2026-12-03.md) · [LLM dev report](results/llm-dev-2026-12-03.md) · [Hybrid dev sweep](results/hybrid-dev-2026-12-03.md) · [Final test report](results/hybrid-test-2026-12-03.md)
+
+### What this shows
+
+The chosen hybrid matched LLM-only accuracy on dev because rules were off and every LLM prediction cleared the confidence threshold. The rules-first setting with a rules threshold of 0.7 traded accuracy for faster decisions and fewer LLM requests. LLM self-reported confidence was saturated on dev at 0.900–1.000, so the chosen confidence threshold did not send any dev requests to review.
+
+The chosen hybrid also matched LLM-only on test because rules were off. At a rules threshold of 0.7, rules-first cut LLM requests by 67% and accuracy fell to 70.00% on test (76.19% on dev). Every test request was auto-labeled, so the run left the review queue unexercised. The test set was run once after the thresholds were frozen.
 
 ## Limitations
 
-- The dataset was written by an LLM and is synthetic and small, with 42 dev items and 30 test items, for 72 items total.
-- The LLM comparison uses a single model.
+- The dataset is synthetic and was written by an LLM. The test split contains 30 requests.
+- The comparison uses one model and one run per setting.
 - The LLM reached the ceiling on dev (42/42). The benchmark cannot distinguish that result from perfect performance on this sample.
-- Self-reported LLM confidence is saturated at 0.95–1.00 on dev. At a threshold at or below that observed floor, only invalid output or provider failures trigger review.
-- Thresholds are chosen on dev only. Each setting uses one run on shared observations.
-- The seed rules were written with AI from the label definitions and general IT-support vocabulary, without production data.
-- The accuracy table will use Node evaluation results. A ServiceNow instance run serves as a smoke test.
+- Rules v1 was written from general IT-support vocabulary after v0 matched none of the original dev requests.
+- Thresholds were chosen on dev only. The LLM threshold of 0.8 was selected by judgment from settings that tied on dev.
+- Latency was measured on a rate-limited free tier and can vary between runs.
+- A ServiceNow instance run serves as a smoke test. The accuracy tables use Node evaluation results.
 - Substring matching has known gaps with negation, partial words, and competing intents.
 - The first `--final` run freezes the rules. Any later rule change must be logged as post-test in the [rules changelog](docs/rules-changelog.md).
 - `CREATE_INCIDENT` is the only workflow implemented in the current app. `ticket_status`, `knowledge`, and `access_request` return a “no workflow configured” message.
