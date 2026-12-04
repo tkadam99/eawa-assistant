@@ -1,0 +1,13 @@
+name,keywords,intent,order,active,minimum_confidence
+"Existing ticket follow-up","ticket status, status update, check progress, case status, assigned technician, open tickets, pending approval, resolution update, service ticket update, escalation status","ticket_status","10","true","0.7"
+"Access provisioning and changes","grant access, revoke access, request permission, role assignment, group membership, new user account, account provisioning, license assignment, access approval, elevated privileges","access_request","20","true","0.7"
+"Service failure symptoms","service interruption, connection timeout, application crash, system unavailable, blue screen, failed to start, authentication failure, cannot connect, error code, unresponsive","incident","30","true","0.7"
+"IT instructions and policies","how do i, configuration guide, setup instructions, reset procedure, supported browsers, acceptable use, password policy, self service portal, installation steps, troubleshooting guide","knowledge","40","true","0.7"
+"Non-IT administrative requests","employee benefits, direct deposit, expense reimbursement, holiday entitlement, annual leave, employment verification, office seating, travel booking, vendor payment, purchase approval","unsupported","50","true","0.7"
+"Unspecified problem or goal","something is wrong, more details, need assistance, please advise, can't get in, unable to log in, not sure what happened, having an issue, it's broken, it won't work","clarification_needed","70","true","0.7"
+"Non-IT service areas","payroll, benefits, pension, timesheet, recruitment, facilities, invoice, catering, commuting, compensation","unsupported","90","true","0.7"
+"Ticket identifiers and references","inc, req, ritm, sctask, ticket, case number, incident id, request id, reference number, ticket id","ticket_status","100","true","0.7"
+"Accounts and entitlements","access, permissions, entitlement, provisioning, license, whitelist, shared mailbox, security group, read only, administrator rights","access_request","110","true","0.7"
+"Common endpoints and services","vpn, wifi, wi-fi, printer, scanner, laptop, monitor, network, headset, webcam","incident","120","true","0.7"
+"Help and documentation terms","password, documentation, manual, tutorial, faq, handbook, knowledge base, user guide, best practice, how to","knowledge","130","true","0.7"
+"Generic requests for help","help, issue, problem, urgent, assistance, support needed, doesn't work, please assist, odd behavior, need guidance","clarification_needed","140","true","0.7"
