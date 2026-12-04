@@ -2,7 +2,7 @@
 
 EAWA Assistant compares rules-only, LLM-only, and hybrid intent classification for a ServiceNow IT-support assistant.
 
-EAWA takes a natural-language request from an employee and assigns an intent for analysis. Request text is untrusted throughout. The classifier returns a label when classification succeeds and triggers no actions.
+EAWA takes a natural-language request from an employee and assigns an intent for analysis. Request text is untrusted throughout. The Node classifier returns a label and triggers no actions. The ServiceNow app described below creates an incident only when the label is `incident`.
 
 ## Labels
 
@@ -17,7 +17,7 @@ EAWA takes a natural-language request from an employee and assigns an intent for
 
 See the [labeling guide](docs/labeling-guide.md) for examples and the primary-intent rule.
 
-## Day 8 commands
+## Commands
 
 Use Node 20.19+, 22.13+, or 24+ as specified by the package's engine range. Run from the repository root.
 
@@ -55,7 +55,7 @@ HTTP 429 and 5xx responses get up to three provider attempts, with backoff and r
 
 The LLM call table shows self-reported confidence when the response contains a numeric score from 0 to 1. Confidence summaries use only the final valid prediction per request and group scores by expected label and prediction correctness.
 
-## Review before Day 9
+## Review before the final evaluation
 
 1. List requests and proposed labels with `npm run review:labels`.
 2. Compare each label with the [labeling guide](docs/labeling-guide.md). Mark only IDs you have reviewed. For example, use `npm run review:labels -- --mark eawa-001 eawa-002`.
@@ -63,7 +63,7 @@ The LLM call table shows self-reported confidence when the response contains a n
 
 The SHA-256 lock covers the test rows' IDs, texts, labels, splits, tags, and order. The verification flag is excluded so review can proceed without changing the lock. Any correction to locked test content changes the digest and blocks final evaluation. Seed-rule changes belong in the [rules changelog](docs/rules-changelog.md).
 
-## Day 9 Node evaluation
+## Hybrid evaluation (Node)
 
 Run the dev sweep after configuring `.env`.
 
@@ -126,6 +126,45 @@ The chosen hybrid matched LLM-only accuracy on dev because rules were off and ev
 
 The chosen hybrid also matched LLM-only on test because rules were off. At a rules threshold of 0.7, rules-first cut LLM requests by 67% and accuracy fell to 70.00% on test (76.19% on dev). Every test request was auto-labeled, so the run left the review queue unexercised. The test set was run once after the thresholds were frozen.
 
+## ServiceNow integration
+
+The same LLM-first design runs inside a ServiceNow PDI (scope `x_2065059_enterp_0`) as an ES5 Script Include that calls the provider through `RESTMessageV2`. If the LLM is invalid or unavailable, the older keyword rules act as a fallback. Anything neither path can classify is logged with `path = review`.
+
+- Setup, properties, and the smoke test: [servicenow/README.md](servicenow/README.md)
+- Update set (no secrets): [servicenow/update-sets/eawa-hybrid-classifier.xml](servicenow/update-sets/eawa-hybrid-classifier.xml). It also contains import-template artifacts from the seed-rule spreadsheet import.
+- Smoke test: 7 requests, all classified by the LLM, including an injection attempt that was labelled by its real intent (`incident`).
+- Review path: tested through "LLM unavailable and no rule matches". The "valid answer below the confidence threshold" branch was not exercised, because this model reported confidence of 0.95 to 1 on every sample. The model's confidence is not calibrated.
+- Routing: one fixed assignment group per label, set on the `incident` rows of `intent_configuration`. Category is left blank so the incident gets its default.
+- Security: an `itil`-only user is blocked from the AI Interaction list and from single records.
+- Every interaction records path, latency, token counts and model.
+- Only incident creation is implemented. The other labels return a "no workflow configured" message.
+
+### Screenshots
+
+![AI Interactions list with path, latency, token counts, model and intent filled in](docs/images/01-ai-interactions-decision-log.png)
+
+*Decision log: each request records the route taken, provider latency, token counts, model and intent.*
+
+![Incident created from the VPN request and assigned to Service Desk](docs/images/02-incident-routed-service-desk.png)
+
+*An incident created from "The VPN disconnects whenever I connect from home." The assignment group comes from the incident rule rows.*
+
+![The 12 seeded rules in intent_configuration](docs/images/03-intent-configurations-seeded-rules.png)
+
+*Seeded rules (two per label), used only as a fallback. Service Desk is set on the two incident rows.*
+
+![Saved list of AI Interactions filtered on Path = Review](docs/images/04-review-queue-saved-list.png)
+
+*Review path test. The model property was deliberately set to an invalid name so the LLM call failed, and no rule matched.*
+
+![Security constraints message on the AI Interaction list](docs/images/05-acl-blocked-list.png)
+
+*Impersonated user `eawa.test` (role `itil` only): the AI Interaction list is blocked.*
+
+![Security constraints message on a single AI Interaction record](docs/images/06-acl-blocked-record.png)
+
+*Impersonated user `eawa.test` (role `itil` only): a single AI Interaction record is blocked, and searching by number is ignored.*
+
 ## Limitations
 
 - The dataset is synthetic and was written by an LLM. The test split contains 30 requests.
@@ -134,7 +173,7 @@ The chosen hybrid also matched LLM-only on test because rules were off. At a rul
 - Rules v1 was written from general IT-support vocabulary after v0 matched none of the original dev requests.
 - Thresholds were chosen on dev only. The LLM threshold of 0.8 was selected by judgment from settings that tied on dev.
 - Latency was measured on a rate-limited free tier and can vary between runs.
-- A ServiceNow instance run serves as a smoke test. The accuracy tables use Node evaluation results.
+- The ServiceNow runs are a smoke test of 7 requests, not an evaluation. The accuracy tables use Node evaluation results.
 - Substring matching has known gaps with negation, partial words, and competing intents.
 - The first `--final` run freezes the rules. Any later rule change must be logged as post-test in the [rules changelog](docs/rules-changelog.md).
 - `CREATE_INCIDENT` is the only workflow implemented in the current app. `ticket_status`, `knowledge`, and `access_request` return a “no workflow configured” message.
