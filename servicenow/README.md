@@ -12,12 +12,12 @@ A clean-instance import remains untested.
 
 ## System properties
 
-| Name | Type | Value |
-| --- | --- | --- |
-| `x_2065059_enterp_0.llm.base_url` | String | HTTPS provider API base URL. The classifier appends `/chat/completions`. |
-| `x_2065059_enterp_0.llm.model` | String | Provider-specific chat model ID. |
-| `x_2065059_enterp_0.llm.api_key` | Password (2 Way Encrypted), `password2` | Provider API key. Enter it in the instance. |
-| `x_2065059_enterp_0.llm.threshold` | String | LLM confidence threshold from 0 through 1. The default is `0.8`. |
+| Name                                 | Type                                      | Value                                                                      |
+| ------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------- |
+| `x_2065059_enterp_0.llm.base_url`  | String                                    | HTTPS provider API base URL. The classifier appends `/chat/completions`. |
+| `x_2065059_enterp_0.llm.model`     | String                                    | Provider-specific chat model ID.                                           |
+| `x_2065059_enterp_0.llm.api_key`   | Password (2 Way Encrypted), `password2` | Provider API key. Enter it in the instance.                                |
+| `x_2065059_enterp_0.llm.threshold` | String                                    | LLM confidence threshold from 0 through 1. The default is `0.8`.         |
 
 The scoped classifier reads the Password2 system property through `gs.getProperty`. This assumes the instance resolves encrypted property values at read time. ServiceNow documents `GlideEncrypter` as global and deprecated. Keep outbound REST logging at Basic for this integration so it does not include headers or bodies. [Scoped GlideSystem](https://www.servicenow.com/docs/r/api-reference/server-api-reference/c_GlideSystemScopedAPI.html) · [GlideEncrypter](https://www.servicenow.com/docs/r/api-reference/server-api-reference/GlideEncrypterAPI.html) · [RESTMessageV2](https://www.servicenow.com/docs/r/api-reference/server-api-reference/c_RESTMessageV2API.html)
 
@@ -25,13 +25,13 @@ The scoped classifier reads the Password2 system property through `gs.getPropert
 
 Add these fields to the interaction log table used by `AIInteractionLogger`.
 
-| Field | Type | Values or units |
-| --- | --- | --- |
-| `path` | Choice | `llm`, `rules_fallback`, `review` |
-| `latency_ms` | Integer | Classifier elapsed time in milliseconds, including retries. |
-| `input_tokens` | Integer | Provider-reported input tokens across completions. |
-| `output_tokens` | Integer | Provider-reported output tokens across completions. |
-| `model` | String | Provider model ID. |
+| Field             | Type    | Values or units                                             |
+| ----------------- | ------- | ----------------------------------------------------------- |
+| `path`          | Choice  | `llm`, `rules_fallback`, `review`                     |
+| `latency_ms`    | Integer | Classifier elapsed time in milliseconds, including retries. |
+| `input_tokens`  | Integer | Provider-reported input tokens across completions.          |
+| `output_tokens` | Integer | Provider-reported output tokens across completions.         |
+| `model`         | String  | Provider model ID.                                          |
 
 The classifier labels are `incident`, `access_request`, `ticket_status`, `knowledge`, `clarification_needed`, and `unsupported`. Add any missing labels to the intent choice lists that store classifier results. Keep the existing `unknown` choice where other flows use it. Ensure the existing log choices include `completed` for status and `clarification_required` for the action taken.
 
