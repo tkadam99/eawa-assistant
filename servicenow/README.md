@@ -1,6 +1,14 @@
 # EAWA on ServiceNow
 
-Use application scope `x_2065059_enterp_0`. Install the Script Includes as server-side scripts and use the existing intent configuration and interaction log tables.
+Use application scope `x_2065059_enterp_0`. Import the [update set](update-sets/eawa-hybrid-classifier.xml) and use the code in [servicenow/script-includes/](script-includes/) as reference.
+
+## Update set contents
+
+`servicenow/update-sets/eawa-hybrid-classifier.xml` holds 59 records. These include the scoped app `x_2065059_enterp_0`, five Script Includes (`AIInteractionLogger`, `AIOrchestrator`, `ActionExecutor`, `IntentEngine`, `LLMClassifier`), the tables `ai_interaction` and `intent_configuration`, two read ACLs on `ai_interaction`, the saved list "EAWA review queue", a transform map and data sources for importing the seed rules, one Service Portal widget named `eawa_assistant`, and three system properties.
+
+The update set excludes the API key. Enter it in the password property `x_2065059_enterp_0.llm.api_key` on the instance.
+
+A clean-instance import remains untested.
 
 ## System properties
 
